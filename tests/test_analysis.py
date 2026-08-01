@@ -52,3 +52,15 @@ def test_loader_rejects_missing_columns(tmp_path):
 def test_loader_rejects_nan(tmp_path):
     p=tmp_path/'bad.csv'; pd.DataFrame({'voltage_V':[0,1],'tilt_angle_deg':[0,np.nan]}).to_csv(p,index=False)
     with pytest.raises(ValueError,match='NaN/Inf'): load_static_sweep(p)
+
+
+def test_installed_pipeline_importable():
+    """Regression: installed CLI pipeline must live inside the package."""
+    from micromirror_fem.pipeline import main
+    assert callable(main)
+
+
+def test_installed_pipeline_importable():
+    """Regression: installed CLI pipeline must live inside the package."""
+    from micromirror_fem.pipeline import main
+    assert callable(main)

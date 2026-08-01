@@ -9,5 +9,5 @@ def generate() -> None:
 
 def run() -> None:
     # Import after installation so the runner remains one canonical implementation.
-    from scripts.run_full_analysis import main
+    from micromirror_fem.pipeline import main
     main()

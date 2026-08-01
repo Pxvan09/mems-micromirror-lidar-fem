@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Post-processing & characterization toolkit for a torsional electrostatic SOI scanning-micromirror COMSOL model"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
 authors = [{name = "Pavan G. Kulkarni"}]
 dependencies = [
     "numpy>=1.24",
