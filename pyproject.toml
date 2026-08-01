@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "micromirror_fem"
+version = "1.0.0"
+description = "Post-processing & characterization toolkit for a torsional electrostatic SOI scanning-micromirror COMSOL model"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Pavan G. Kulkarni"}]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "ruff", "mypy", "jupyter"]
+
+[project.scripts]
+mirror-generate = "micromirror_fem.cli:generate"
+mirror-run = "micromirror_fem.cli:run"
+
+[tool.setuptools.packages.find]
+include = ["micromirror_fem*"]

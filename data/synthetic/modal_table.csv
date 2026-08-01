@@ -1,0 +1,7 @@
+mode,label,freq_hz
+1,Torsional (drive),2462.5
+2,Piston (out-of-plane),5310.0
+3,In-plane translation I,8120.0
+4,In-plane translation II,8340.0
+5,Anti-symmetric rocking,14870.0
+6,Higher-order plate mode,41200.0

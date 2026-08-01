@@ -1,0 +1,82 @@
+# =============================================================================
+# fem_specs.yaml — single source of truth for the micromirror FEM post-processing
+# repo. All numbers below are representative design/simulation values from the
+# author's own COMSOL Multiphysics 6.4 electromechanics model of a torsional
+# electrostatic SOI scanning micromirror (design "T1"), plus a second published
+# architecture ("comb-drive AVC design", from the author's separate MEMS paper
+# family) kept ONLY as an external literature comparison point — never mixed
+# into the T1 numbers without being labeled.
+#
+# This file is what the synthetic data generator reads. Swap in a real COMSOL
+# CSV export (see docs/comsol_export_format.md) and every downstream module
+# runs unchanged.
+# =============================================================================
+
+device:
+  name: "T1 — torsional electrostatic SOI scanning micromirror"
+  platform: "Silicon-on-insulator (SOI), (100) wafer"
+  actuator_type: "Parallel-plate torsional electrode pair (below mirror)"
+  application: "1-D beam steering, compact LiDAR"
+  comsol_version: "COMSOL Multiphysics 6.4, Electromechanics interface"
+  mesh_type: "Moving mesh (ALE), tetrahedral, quadratic order"
+  material_model: "Anisotropic (100) Si stiffness tensor, gold electrode/mirror stack"
+
+# --- Modal analysis (design T1) --------------------------------------------
+modal_T1:
+  n_modes_extracted: 6
+  torsional_mode_hz: 2462.5          # primary operating mode (drive axis)
+  mode_labels:                        # representative 6-mode spectrum, kHz
+    - {mode: 1, label: "Torsional (drive)",      freq_hz: 2462.5}
+    - {mode: 2, label: "Piston (out-of-plane)",  freq_hz: 5310.0}
+    - {mode: 3, label: "In-plane translation I", freq_hz: 8120.0}
+    - {mode: 4, label: "In-plane translation II",freq_hz: 8340.0}
+    - {mode: 5, label: "Anti-symmetric rocking", freq_hz: 14870.0}
+    - {mode: 6, label: "Higher-order plate mode",freq_hz: 41200.0}
+
+# --- Static angle-voltage sweep (design T1) ---------------------------------
+static_T1:
+  voltage_sweep_V: [0, 240]
+  n_points: 49
+  static_tilt_at_200V_deg: 2.22       # quadratic V-theta electrostatic torque balance
+  pull_in_fraction_of_max_stable: 0.667   # theoretical 1/3-gap pull-in point, parallel-plate
+  gap0_um: 25.0                        # nominal electrode gap at theta=0
+  mirror_diameter_um: 700
+  torsion_spring_stiffness_Nm_per_rad: 4.62e-6   # per spring, two in parallel
+
+# --- Sense capacitance (design T1) ------------------------------------------
+capacitance_T1:
+  sense_cap_arm_A_fF: 7.4143
+  sense_cap_arm_B_fF: 7.4313
+  mismatch_pct: 0.23
+  cap_at_zero_deg_fF: 7.30            # baseline overlap capacitance at theta=0
+
+# --- Transient / ring-down (design T1) --------------------------------------
+transient_T1:
+  step_voltage_V: 200
+  damped_ring_freq_hz: 2458.0         # close to torsional mode, lightly damped
+  log_decrement_ratio_per_cycle: 0.55
+  settling_band_pct: 2.0
+  sim_duration_ms: 3.0
+
+# --- SOI device-layer thickness tolerance sweep (design T1) -----------------
+tolerance_T1:
+  thickness_sweep_um: [18, 22]
+  freq_at_18um_hz: 2444.0
+  freq_at_22um_hz: 2479.8
+  total_frequency_shift_pct: 1.46      # total endpoint shift across 18→22 µm
+  normalized_sensitivity_pct_per_um: 0.366  # approximate endpoint-normalized slope
+
+# =============================================================================
+# EXTERNAL LITERATURE COMPARISON — angular vertical comb-drive (AVC) design.
+# From a separate published architecture (comb-drive actuation, not the T1
+# parallel-plate torsional design above). Included only for benchmarking the
+# analysis pipeline against a second, independently reported device — NOT
+# author-attributed simulation data for THIS repo.
+# =============================================================================
+literature_comb_drive_AVC:
+  source_note: "Comb-drive AVC architecture, angular vertical comb actuation — external reference design"
+  modal_range_hz: [3400, 3900]
+  static_tilt_at_200V_deg: 3.6
+  damped_ring_freq_hz: 8970
+  settling_time_2pct_ms: 1.4
+  peak_overshoot_pct: 50
