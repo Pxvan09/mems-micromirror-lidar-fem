@@ -30,18 +30,24 @@ exact schema a real COMSOL export would have (see
 representative simulation numbers below. Drop in a real export with the same columns and
 every module runs unchanged on measured data.
 
-> **This is my own COMSOL design and simulation work** — a separate published architecture
-> (angular vertical comb-drive actuation) is referenced in `data/fem_specs.yaml` purely as
-> an external literature comparison point for the pull-in discussion in §1 below; it is not
-> attached to design T1's numbers.
+> **Two designs, both mine.** My primary scanning-micromirror design uses an
+> **angular vertical comb (AVC)** drive and is documented in my own report,
+> *"MEMS Scanning Micromirror with Angular Vertical Comb-Drive Actuation"*
+> (COMSOL FEM: modes 3.4–3.9 kHz, 3.6° optical tilt near 200 V, 8.97 kHz damped
+> ring, ~1.4 ms settling). **Design T1 in this repo is a companion
+> parallel-plate torsional study** I built to develop and validate this analysis
+> pipeline against the classic one-third-gap pull-in model. The comb-drive
+> figures in `data/fem_specs.yaml` are my own AVC design, kept as the
+> architectural comparison point (comb drives trade a more complex fabrication
+> flow for the larger stable tilt a parallel-plate design gives up to pull-in).
 
 ---
 
 ## The 30-second tour
 
 ```bash
-git clone https://github.com/Pxvan09/mems-micromirror-fem.git
-cd mems-micromirror-fem
+git clone https://github.com/Pxvan09/mems-micromirror-lidar-fem.git
+cd mems-micromirror-lidar-fem
 python -m pip install -e .[dev]
 mirror-generate   # deterministic validation fixtures → data/synthetic/
 mirror-run        # analysis + figures

@@ -74,7 +74,7 @@ tolerance_T1:
 # author-attributed simulation data for THIS repo.
 # =============================================================================
 literature_comb_drive_AVC:
-  source_note: "Comb-drive AVC architecture, angular vertical comb actuation — external reference design"
+  source_note: "My own AVC comb-drive design (see my report 'MEMS Scanning Micromirror with Angular Vertical Comb-Drive Actuation'); kept here as the architectural comparison point for the parallel-plate T1 study."
   modal_range_hz: [3400, 3900]
   static_tilt_at_200V_deg: 3.6
   damped_ring_freq_hz: 8970
