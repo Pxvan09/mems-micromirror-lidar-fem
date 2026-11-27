@@ -1,6 +1,6 @@
 """
 Loader for ``data/fem_specs.yaml`` — the single source of truth for design
-T1's simulated numbers plus the external literature comparison design.
+the companion T1 design (pipeline validation) and the main AVC comb-drive design.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ _DEFAULT_PATH = (pathlib.Path(__file__).resolve().parents[2]
 
 _REQUIRED_SECTIONS = (
     "device", "modal_T1", "static_T1", "capacitance_T1",
-    "transient_T1", "tolerance_T1", "literature_comb_drive_AVC",
+    "transient_T1", "tolerance_T1", "avc_design",
 )
 
 
@@ -34,7 +34,7 @@ class Specs:
     @property
     def tolerance(self) -> dict:          return self.raw["tolerance_T1"]
     @property
-    def literature(self) -> dict:         return self.raw["literature_comb_drive_AVC"]
+    def avc(self) -> dict:                return self.raw["avc_design"]
 
 
 def load_specs(path: str | pathlib.Path | None = None) -> Specs:

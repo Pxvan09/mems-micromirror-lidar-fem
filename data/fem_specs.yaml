@@ -1,19 +1,24 @@
 # =============================================================================
-# fem_specs.yaml — single source of truth for the micromirror FEM post-processing
-# repo. All numbers below are representative design/simulation values from the
-# author's own COMSOL Multiphysics 6.4 electromechanics model of a torsional
-# electrostatic SOI scanning micromirror (design "T1"), plus a second published
-# architecture ("comb-drive AVC design", from the author's separate MEMS paper
-# family) kept ONLY as an external literature comparison point — never mixed
-# into the T1 numbers without being labeled.
+# fem_specs.yaml - reference numbers for the micromirror FEM post-processing
+# pipeline.
 #
-# This file is what the synthetic data generator reads. Swap in a real COMSOL
-# CSV export (see docs/comsol_export_format.md) and every downstream module
-# runs unchanged.
+# Two designs, both my own COMSOL Multiphysics 6.4 models:
+#   * avc_design : the main device - a 700 um SOI scanning micromirror with an
+#                  angular vertical comb (AVC) drive. Model: model/
+#                  micromirror_avc_v2.mph; results: docs/MEMS_Micromirror_
+#                  LIDAR_PavanGK.pdf.
+#   * *_T1       : a companion parallel-plate torsional design, used to build
+#                  and test this pipeline against the closed-form one-third-gap
+#                  pull-in model. The synthetic generator reads these T1
+#                  numbers; the CSVs it writes are validation fixtures, not
+#                  solver exports (see docs/DATA_PROVENANCE.md).
+#
+# Swap in a real COMSOL CSV export (docs/comsol_export_format.md) and every
+# downstream module runs unchanged.
 # =============================================================================
 
 device:
-  name: "T1 — torsional electrostatic SOI scanning micromirror"
+  name: "T1 (companion study) — torsional electrostatic SOI scanning micromirror"
   platform: "Silicon-on-insulator (SOI), (100) wafer"
   actuator_type: "Parallel-plate torsional electrode pair (below mirror)"
   application: "1-D beam steering, compact LiDAR"
@@ -67,16 +72,33 @@ tolerance_T1:
   normalized_sensitivity_pct_per_um: 0.366  # approximate endpoint-normalized slope
 
 # =============================================================================
-# EXTERNAL LITERATURE COMPARISON — angular vertical comb-drive (AVC) design.
-# From a separate published architecture (comb-drive actuation, not the T1
-# parallel-plate torsional design above). Included only for benchmarking the
-# analysis pipeline against a second, independently reported device — NOT
-# author-attributed simulation data for THIS repo.
+# MAIN DEVICE - angular vertical comb-drive (AVC) micromirror.
+# Values as reported in docs/MEMS_Micromirror_LIDAR_PavanGK.pdf (COMSOL 6.4).
+# Mode labels follow the mode-shape plots in the report (Fig. 3); the scanning
+# (rocking) mode is mode 3, consistent with the 8.97 kHz ring in the transient.
 # =============================================================================
-literature_comb_drive_AVC:
-  source_note: "My own AVC comb-drive design (see my report 'MEMS Scanning Micromirror with Angular Vertical Comb-Drive Actuation'); kept here as the architectural comparison point for the parallel-plate T1 study."
-  modal_range_hz: [3400, 3900]
-  static_tilt_at_200V_deg: 3.6
+avc_design:
+  model_file: "model/micromirror_avc_v2.mph"
+  report: "docs/MEMS_Micromirror_LIDAR_PavanGK.pdf"
+  mirror_diameter_um: 700
+  device_layer_um: 20
+  spring_width_um: 17
+  finger_width_um: 6
+  flexure_length_um: 1200
+  movable_fingers: 80                   # two banks of 40
+  fixed_fingers: 76                     # two banks of 38
+  finger_length_um: 170
+  rotor_pre_tilt_deg: 3.0               # angular offset of the movable part in the model
+  modes_hz:
+    - {mode: 1, label: "In-plane translation I",   freq_hz: 3366}
+    - {mode: 2, label: "In-plane translation II",  freq_hz: 3943}
+    - {mode: 3, label: "Out-of-plane rocking I (scan mode)", freq_hz: 8998}
+    - {mode: 4, label: "Out-of-plane piston",      freq_hz: 10505}
+    - {mode: 5, label: "Out-of-plane rocking II",  freq_hz: 13019}
+    - {mode: 6, label: "Higher-order rotational",  freq_hz: 80006}
+  static_tilt_at_200V_deg: 3.6          # mechanical angle; optical deflection = 2x
+  step_voltage_V: 160
   damped_ring_freq_hz: 8970
+  decay_ratio_per_cycle: 0.73           # -> damping ratio ~0.05
   settling_time_2pct_ms: 1.4
-  peak_overshoot_pct: 50
+  steady_state_tilt_160V_deg: 2.4

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "micromirror_fem"
 version = "1.0.0"
-description = "Post-processing & characterization toolkit for a torsional electrostatic SOI scanning-micromirror COMSOL model"
+description = "Post-processing toolkit for COMSOL models of electrostatic SOI scanning micromirrors (AVC comb drive, parallel-plate test case)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

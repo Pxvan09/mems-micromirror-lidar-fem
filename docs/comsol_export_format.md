@@ -26,7 +26,7 @@ repo is runnable without a COMSOL license or a saved `.mph` model.
   convert to degrees before saving (`np.degrees(...)`) so the CSV matches the
   schema above.
 * For the capacitance sweep, if the model reports charge `Q` rather than
-  capacitance directly, divide by the applied voitage at each parametric step
+  capacitance directly, divide by the applied voltage at each parametric step
   (`C = Q / V`) before export — do this in COMSOL's post-processing rather
   than after loading, so the exported units stay self-consistent.
 * Keep every export in fF (10⁻¹⁵ F) and Hz — the analysis modules assume

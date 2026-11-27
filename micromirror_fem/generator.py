@@ -22,8 +22,8 @@ closed-form torque balance
 
 which reproduces the textbook 1/3-of-max-angle pull-in point common to all
 parallel-plate electrostatic actuators (in contrast to comb-drive actuators,
-which do not suffer transverse pull-in — the reason the literature AVC
-comb-drive design in this repo's specs reaches a larger stable tilt).
+which do not suffer transverse pull-in — the reason my AVC comb-drive
+design (the main device in this repo) reaches a larger stable tilt).
 """
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def generate_static_sweep(specs: Specs, *, seed: int = 7,
     V_pi = pull_in_voltage(K, theta_max)
     n = n_points or st["n_points"]
     # sweep only up to 96% of the true pull-in voltage -- the YAML's generic
-    # 0-240 V range is written for the literature comb-drive comparison
+    # 0-240 V range is written for the comparison with the AVC comb-drive design
     # design (which has no transverse pull-in); T1's parallel-plate design
     # is pull-in limited well below that.
     V = np.linspace(0.0, 0.96 * V_pi, n)

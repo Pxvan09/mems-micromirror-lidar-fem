@@ -1,183 +1,221 @@
-# MEMS Micromirror FEM — Post-Processing & Characterization Toolkit
+# MEMS Scanning Micromirror with Angular Vertical Comb Drive (LiDAR)
 
-> Python post-processing pipeline for a COMSOL Multiphysics electromechanics model of a
-> torsional electrostatic SOI scanning micromirror — turning raw FEM exports into the
-> standard MEMS device-characterization curves: static angle-voltage with pull-in, modal
-> spectrum, differential sense capacitance, transient ring-down, and a fabrication-tolerance
-> robustness sweep.
+COMSOL Multiphysics 6.4 model, report and Python post-processing for a 1-D electrostatic
+scanning micromirror on SOI: a 700 µm mirror driven by angular vertical comb (AVC) banks,
+designed for beam steering in compact LiDAR.
 
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
-![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
-![Tests](https://img.shields.io/badge/tests-10%2B%20passing-brightgreen.svg)
-![COMSOL](https://img.shields.io/badge/COMSOL-6.4%20Electromechanics-orange.svg)
+I designed and modelled this device in the course *Advanced CMOS Devices and Technology*
+(Prof. Dr. Niels Quack, IMS CHIPS / University of Stuttgart, 2026). The full write-up is
+the report in [`docs/MEMS_Micromirror_LIDAR_PavanGK.pdf`](docs/MEMS_Micromirror_LIDAR_PavanGK.pdf);
+the solved model is [`model/micromirror_avc_v2.mph`](model/micromirror_avc_v2.mph).
 
----
-
-## Why this repo exists
-
-This is the analysis layer for **design T1**, a parallel-plate torsional electrostatic
-scanning micromirror on SOI, modeled in COMSOL Multiphysics 6.4 (Electromechanics
-interface, moving mesh, anisotropic (100) Si stiffness tensor). COMSOL gets you a `.mph`
-file and a handful of exported CSVs; it does not get you the report-ready figures a MEMS
-designer actually needs — pull-in voltage extracted from a fitted torque-balance model,
-modal separation ratios, sense-capacitance mismatch, log-decrement damping, a fabrication-
-tolerance sensitivity number. That translation from raw sweep data to engineering
-decision-numbers is what this repo automates.
-
-It's built to run standalone: a physics-based synthetic generator produces CSVs in the
-exact schema a real COMSOL export would have (see
-[`docs/comsol_export_format.md`](docs/comsol_export_format.md)), calibrated to the
-representative simulation numbers below. Drop in a real export with the same columns and
-every module runs unchanged on measured data.
-
-> **Two designs, both mine.** My primary scanning-micromirror design uses an
-> **angular vertical comb (AVC)** drive and is documented in my own report,
-> *"MEMS Scanning Micromirror with Angular Vertical Comb-Drive Actuation"*
-> (COMSOL FEM: modes 3.4–3.9 kHz, 3.6° optical tilt near 200 V, 8.97 kHz damped
-> ring, ~1.4 ms settling). **Design T1 in this repo is a companion
-> parallel-plate torsional study** I built to develop and validate this analysis
-> pipeline against the classic one-third-gap pull-in model. The comb-drive
-> figures in `data/fem_specs.yaml` are my own AVC design, kept as the
-> architectural comparison point (comb drives trade a more complex fabrication
-> flow for the larger stable tilt a parallel-plate design gives up to pull-in).
+<p align="center">
+  <img src="docs/figures/avc/08_rotor_assembly.png" width="620" alt="Rotor assembly of the AVC micromirror in COMSOL">
+</p>
 
 ---
 
-## The 30-second tour
+## Results at a glance
+
+| Quantity | Value | Source |
+|---|---|---|
+| Mirror | 700 µm diameter, 20 µm SOI device layer, (100) Si with anisotropic stiffness | Model, report Table I |
+| Scan mode (out-of-plane rocking about the torsion axis) | 9.0 kHz (mode 3) | Eigenfrequency study, report Fig. 3 |
+| Lower in-plane translation modes | 3.37 and 3.94 kHz | Eigenfrequency study |
+| Static mechanical tilt | 1.0° at 100 V, 3.0° at 180 V, 3.6° at 200 V (optical deflection = 2× mechanical) | Stationary voltage sweep |
+| Step response (160 V) | Rings at 8.97 kHz, decay 0.73 per cycle → ζ ≈ 0.05, τ ≈ 355 µs, 2 % settling ≈ 1.4 ms, steady state 2.4° | Time-dependent study |
+| Readout capacitance of the comb bank | Rises from about 0.74 pF to 0.86 pF between 15 V and 120 V | Stationary sweep, report Fig. 6 |
+| Design target | ≥ 2° mechanical tilt: met with 20 % margin at 160 V | Report |
+
+Damping check: a constant decay ratio r = 0.73 per cycle gives δ = ln(1/r) ≈ 0.315 and
+ζ = δ / 2π ≈ 0.05; with ωₙ ≈ 2π · 8.97 kHz, τ = 1/(ζωₙ) ≈ 355 µs and 4τ ≈ 1.4 ms.
+
+---
+
+## The device
+
+<p align="center">
+  <img src="docs/figures/avc/01_layout_schematic.png" width="420" alt="Layout: mirror, shuttles, movable and fixed comb banks, flexures">
+</p>
+
+A circular mirror sits between two shuttles that carry the movable comb fingers. Long
+flexures along the torsion axis suspend the rotor; fixed comb banks are anchored to the
+substrate. A voltage between movable and fixed fingers produces a torque that rotates
+the mirror until it balances the restoring torque of the flexures. Decoupling the mirror
+from the actuator means no electrode sits under the mirror, so the tilt is not limited by
+a parallel-plate gap.
+
+| Parameter | Value |
+|---|---|
+| Mirror diameter | 700 µm |
+| Device-layer (structure) thickness | 20 µm |
+| Flexure width | 17 µm |
+| Comb finger width | 6 µm |
+| Flexure length | 1200 µm on each side |
+| Comb fingers | Two movable banks of 40 fingers and two fixed banks of 38 fingers, 170 µm long |
+| Angular offset | The movable part (mirror and movable comb banks) is pre-tilted by 3° against the fixed banks in the model geometry, the offset an AVC needs to produce torque at rest |
+
+### What the model contains
+
+`model/micromirror_avc_v2.mph` (COMSOL 6.4):
+
+- **Physics:** Solid Mechanics, Electrostatics and Electromechanical Forces (coupled
+  electromechanics with a deforming mesh).
+- **Material:** single-crystal silicon with the anisotropic (100) stiffness matrix.
+- **Studies:** eigenfrequency, stationary voltage sweep and time-dependent step
+  response.
+
+---
+
+## Simulation results
+
+**Modal spectrum.** The scan mode is the out-of-plane rocking mode at about 9.0 kHz,
+which is also the frequency the transient rings at. Two in-plane translation modes lie
+below it (3.37 and 3.94 kHz), and the next out-of-plane modes are at 10.5 kHz (piston)
+and 13.0 kHz (rocking II).
+
+<p align="center">
+  <img src="docs/figures/avc/02_modal_spectrum.png" width="640" alt="First six eigenmodes">
+</p>
+
+**Static tilt and stress.** The tilt grows roughly with V², as expected for electrostatic
+torque against a linear spring.
+
+<p align="center">
+  <img src="docs/figures/avc/04_static_tilt_vs_voltage.png" width="420" alt="Static tilt versus voltage">
+  <img src="docs/figures/avc/03_von_mises_stress.png" width="420" alt="Von Mises stress">
+</p>
+
+**Step response at 160 V.** A lightly damped second-order response.
+
+<p align="center">
+  <img src="docs/figures/avc/06_transient_step_160V.png" width="520" alt="Transient tilt for a 160 V step">
+</p>
+
+---
+
+## Proposed fabrication flow
+
+<p align="center">
+  <img src="docs/figures/avc/07_process_flow.png" width="760" alt="Proposed SOI process flow">
+</p>
+
+SOI wafer (20 µm device layer, 2 µm buried oxide, 300 µm handle): backside cavity by
+Bosch DRIE with an oxide hard mask (M1), mirror metal by evaporation and lift-off (M2),
+structural DRIE of the device layer down to the buried oxide (M3), vapor-phase HF
+release, optional anti-stiction monolayer, dicing and packaging. Details and reasoning
+are in section III of the report.
+
+---
+
+## Design review and next steps (November 2026)
+
+Reviewing the report after submission, I found the following points. They do not change
+the model, but they change how I would describe and build the device.
+
+1. **Mode identification.** The report text calls the 3.4–3.9 kHz pair the operating
+   modes. The mode-shape plots and the 8.97 kHz ring in the transient show that the scan
+   mode is the rocking mode near 9.0 kHz, with the two in-plane modes below it. This
+   README uses the corrected labels. Next: check the in-plane modes against shock and
+   drive harmonics.
+2. **Mirror metal versus vapor-HF release.** The report proposes Ti/Au (10/100 nm).
+   HF etches titanium, so the adhesion layer would be attacked during release and the
+   gold could delaminate. A chromium adhesion layer, protecting the metal, or depositing
+   the metal after release are the alternatives to evaluate.
+3. **Angular offset in fabrication.** The model includes the 3° pre-tilt that an AVC
+   needs, but the single structural DRIE in the proposed flow produces movable and
+   fixed fingers in one plane. A dedicated step to create the offset is still missing
+   from the flow.
+4. **Rotor mass.** The reported rotor mass (1.49 × 10⁻¹¹ kg) is far below a hand
+   estimate for the silicon disk alone (π · (350 µm)² · 20 µm · 2329 kg/m³ ≈ 1.8 × 10⁻⁸ kg),
+   which points to a unit-scaling error in the extraction; the value will be
+   re-extracted from the model.
+5. **Angles.** The plotted tilt is the mechanical angle; the optical scan angle of the
+   reflected beam is twice that.
+
+---
+
+## Python post-processing pipeline
+
+`micromirror_fem/` turns COMSOL table exports into the numbers a MEMS designer needs:
+pull-in voltage from a fitted torque-balance model, modal separation, capacitance
+mismatch and sensitivity, log-decrement damping and settling time, and the frequency
+sensitivity to device-layer thickness.
+
+| Module | What it extracts |
+|---|---|
+| `static.py` | Angle–voltage fit and pull-in estimate (parallel-plate reduced-order model) |
+| `modal.py` | Mode table, drive-mode identification, separation to the nearest parasitic mode |
+| `capacitance.py` | C(θ) for two sense arms, dC/dθ, zero-angle mismatch |
+| `transient.py` | Peak detection, logarithmic decrement, damped frequency, 2 % settling time |
+| `tolerance.py` | Resonance versus SOI thickness, %/µm sensitivity |
+
+**How it was developed and tested.** I built and tested the pipeline on a simpler
+companion design, **T1**: a parallel-plate torsional mirror (electrodes under the
+mirror), which I also modelled in COMSOL. Parallel-plate actuation has a closed-form
+pull-in solution (θ = θ_max/3), which makes it a good known-answer test. The CSVs in
+`data/synthetic/` are deterministic fixtures generated from T1's headline values
+(torsional mode 2462.5 Hz, 2.22° at 200 V); they are **not COMSOL solver exports**, and
+the five plots in `figures/` are made from them. The T1 `.mph` file is not part of this
+repository. See [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md).
+
+**Status.** The pipeline runs and is covered by known-answer tests. Running it on table
+exports from the AVC model (`docs/comsol_export_format.md` lists the exact exports) is
+the next step; the static module will need a comb-drive torque model instead of the
+parallel-plate one.
 
 ```bash
 git clone https://github.com/Pxvan09/mems-micromirror-lidar-fem.git
 cd mems-micromirror-lidar-fem
 python -m pip install -e .[dev]
-mirror-generate   # deterministic validation fixtures → data/synthetic/
-mirror-run        # analysis + figures
+mirror-generate   # writes the T1 validation fixtures to data/synthetic/
+mirror-run        # analysis and figures
 python -m pytest -q
 ```
-
-Or open [`notebooks/01_micromirror_fem_walkthrough.ipynb`](notebooks/01_micromirror_fem_walkthrough.ipynb)
-for the full narrative walkthrough with inline figures.
-
----
-
-## Design T1 — representative simulation numbers
-
-| Parameter | Value |
-|---|---|
-| Actuator | Parallel-plate torsional (electrode pair under mirror) |
-| Platform | SOI, (100) Si, anisotropic stiffness tensor |
-| Torsional drive mode | **2462.5 Hz** |
-| Nearest parasitic mode | Piston (out-of-plane), ~116 % of drive frequency away |
-| Static tilt @ 200 V | **2.22°** (quadratic electrostatic torque balance) |
-| Pull-in voltage | **~213 V ROM estimate** (200 V operating point ≈ 96 % of pull-in — a ~3.6 % margin) |
-| Sense capacitance mismatch | **0.23 %** between differential arms (7.4143 fF / 7.4313 fF) |
-| Damped ring frequency | ~2.44 kHz |
-| 2 % settling time | ~2.1 ms |
-| SOI thickness sensitivity | ~0.37 %/µm (18→22 µm shifts 2444.0→2479.8 Hz) |
-
-The table above contains **reference anchors for the T1 analysis workflow**. The repository currently ships deterministic synthetic validation fixtures so the complete pipeline is runnable without the proprietary/raw COMSOL model. These fixtures are **not claimed to be solver exports**. When real COMSOL tables are supplied using the documented schema, the same post-processing modules operate on them unchanged. See `docs/DATA_PROVENANCE.md`.
-
----
-
-## What each module does
-
-| Module | What it extracts | Why it matters |
-|---|---|---|
-| `static.py` | Fits $V^2 = K\theta(1-\theta/\theta_{max})^2$ to the angle-voltage sweep; reports pull-in voltage, pull-in angle, and operating margin | Parallel-plate actuators are pull-in limited — this tells you how close to the cliff edge the design operates at its rated drive voltage |
-| `modal.py` | Tabulates the 6-mode eigenfrequency spectrum, identifies the drive mode and nearest parasitic, computes separation | Small mode separation risks cross-coupling from drive-signal harmonics or mechanical shock |
-| `capacitance.py` | C(θ) for both differential sense arms, dC/dθ sensitivity, zero-angle mismatch | Sets the charge-amp gain requirement and the mismatch a chopped/CDS readout needs to null |
-| `transient.py` | Peak detection, logarithmic-decrement damping ratio, damped ring frequency, 2 % settling time | Bounds the achievable frame rate in quasi-static (step-and-settle) addressing |
-| `tolerance.py` | Linear fit of resonance vs SOI device-layer thickness, %/µm sensitivity, tolerance-to-frequency-band propagation | Tells a process engineer whether the as-fabricated thickness spread needs per-die trimming |
-
----
-
-## Physics — why a parallel-plate torsional actuator pulls in
-
-The electrostatic torque on a tilted parallel-plate electrode scales with the square of
-applied voltage and with $dC/d\theta$, which itself grows as the local gap shrinks with
-tilt. Modeling the gap as $g(\theta) \approx g_0(1-\theta/\theta_{max})$ and balancing
-against a linear mechanical restoring torque $T_m = k\theta$ gives:
-
-$$
-V^2 = K \cdot \theta \cdot \left(1 - \frac{\theta}{\theta_{max}}\right)^2
-$$
-
-This has a maximum at $\theta_{pull\text{-}in} = \theta_{max}/3$ — the classic one-third-gap result for the idealized lumped parallel-plate model. A finite torsional micromirror with fringing fields and distributed electrostatic torque need not follow this reduced-order model exactly; the fitted pull-in value is therefore reported as a **ROM estimate**, to be compared with nonlinear COMSOL stability/sweep results when those exports are available.
-`static.py` fits this closed form directly to the swept data (rather than reading off the
-maximum voltage point, which is noisy) to get a much more robust pull-in estimate.
-
-This is also the direct engineering trade-off against comb-drive actuation: comb fingers
-keep constant overlap area as they rotate, so they don't suffer this transverse
-instability and can reach a larger stable tilt — at the cost of a more complex,
-multi-mask, self-aligned fabrication process. `data/fem_specs.yaml` keeps a labeled
-external reference point for this comparison.
 
 ---
 
 ## Repository structure
 
 ```
-mems-micromirror-fem/
-├── micromirror_fem/
-│   ├── static.py            # angle-voltage fit, pull-in extraction
-│   ├── modal.py              # eigenmode tabulation, separation, drive-mode ID
-│   ├── capacitance.py        # C(θ), dC/dθ, differential mismatch
-│   ├── transient.py          # ring-down peak detection, log-decrement, settling time
-│   ├── tolerance.py          # thickness-DoE robustness sweep
-│   ├── generator.py          # physics-based synthetic COMSOL-export generator
-│   ├── io/                   # spec loader + COMSOL CSV schema validation
-│   └── viz/                  # publication-style plots
+mems-micromirror-lidar-fem/
+├── model/micromirror_avc_v2.mph      # COMSOL 6.4 model of the AVC micromirror
+├── docs/
+│   ├── MEMS_Micromirror_LIDAR_PavanGK.pdf   # report
+│   ├── figures/avc/                  # figures from the report
+│   ├── DATA_PROVENANCE.md
+│   └── comsol_export_format.md       # which tables to export from COMSOL
+├── micromirror_fem/                  # Python post-processing package
 ├── data/
-│   ├── fem_specs.yaml         # single source of truth — all anchor numbers
-│   └── synthetic/             # 5 CSVs, regenerable
-├── scripts/
-│   ├── generate_synthetic_exports.py
-│   └── run_full_analysis.py
-├── notebooks/01_micromirror_fem_walkthrough.ipynb
-├── figures/                    # 5 auto-generated PNGs
-├── tests/                       # 5 pytest known-answer tests
-└── docs/comsol_export_format.md # exact COMSOL export recipe per study
+│   ├── fem_specs.yaml                # reference values: AVC design and T1
+│   └── synthetic/                    # T1 validation fixtures
+├── figures/                          # pipeline output (T1 fixtures)
+├── notebooks/                        # walkthrough of the pipeline
+├── scripts/  tests/
+└── .github/workflows/ci.yml          # tests on Python 3.10–3.13
 ```
 
 ---
 
-## Reproducibility
+## References
 
-* All RNGs are seeded.
-* Every synthetic CSV has a documented column schema in
-  [`docs/comsol_export_format.md`](docs/comsol_export_format.md) — matching a real COMSOL
-  6.4 `Export > Table` output exactly.
-* 10+ pytest known-answer and failure-mode tests validate the numerical core against exact analytic solutions
-  (e.g. constructing an angle-voltage sweep from the closed-form model with known K and
-  θ_max, and verifying the fitter recovers them within 2%).
-
-```bash
-pytest tests/ -v
-```
-
----
-
-## Related work
-
-* [`bosch-bme280-characterization`](https://github.com/Pxvan09/bosch-bme280-characterization)
-  — a companion metrology/characterization toolkit (GUM uncertainty, Gauge R&R, Cpk, Allan
-  deviation) built for the Bosch BME280 environmental sensor, applying the same
-  characterize-from-raw-data philosophy to a different sensing modality.
-* [`nrf9160-pharma-cold-chain-monitor`](https://github.com/Pxvan09/nrf9160-pharma-cold-chain-monitor)
-  — real hardware BME280 I²C integration on an Altium-designed PCB, validated on the bench.
+1. P. R. Patterson et al., "A scanning micromirror with angular comb drive actuation,"
+   *Proc. IEEE MEMS*, 2002.
+2. D. Hah et al., "Theory and experiments of angular vertical comb-drive actuators for
+   scanning micromirrors," *IEEE J. Sel. Topics Quantum Electron.*, 10(3), 2004.
+3. U. Krishnamoorthy, D. Lee and O. Solgaard, "Self-aligned vertical electrostatic
+   combdrives for micromirror actuation," *J. Microelectromech. Syst.*, 12(4), 2003.
+4. M. A. Hopcroft, W. D. Nix and T. W. Kenny, "What is the Young's modulus of silicon?,"
+   *J. Microelectromech. Syst.*, 19(2), 2010.
 
 ---
 
 ## Author
 
-**Pavan G. Kulkarni** — M.Sc. Electrical Engineering, *Nano & Opto Electronics*,
-Universität Stuttgart. MEMS design and finite-element modeling in COMSOL Multiphysics,
-analog CMOS design (Cadence Virtuoso), sensor characterization background from MPA
-Stuttgart.
-
-* GitHub: [github.com/Pxvan09](https://github.com/Pxvan09)
-
----
+**Pavan G. Kulkarni**, M.Sc. Electrical Engineering (Nano and Opto Electronics),
+University of Stuttgart. [github.com/Pxvan09](https://github.com/Pxvan09)
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT for the code (see [`LICENSE`](LICENSE)). The report and the COMSOL model are shared
+for reference.
