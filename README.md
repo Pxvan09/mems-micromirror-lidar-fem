@@ -24,7 +24,7 @@ the solved model is [`model/micromirror_avc_v2.mph`](model/micromirror_avc_v2.mp
 | Lower in-plane translation modes | 3.37 and 3.94 kHz | Eigenfrequency study |
 | Static mechanical tilt | 1.0° at 100 V, 3.0° at 180 V, 3.6° at 200 V (optical deflection = 2× mechanical) | Stationary voltage sweep |
 | Step response (160 V) | Rings at 8.97 kHz, decay 0.73 per cycle → ζ ≈ 0.05, τ ≈ 355 µs, 2 % settling ≈ 1.4 ms, steady state 2.4° | Time-dependent study |
-| Readout capacitance of the comb bank | Rises from about 0.74 pF to 0.86 pF between 15 V and 120 V | Stationary sweep, report Fig. 6 |
+| Readout capacitance of the comb bank | Rises from about 0.74 pF to 0.87 pF between 15 V and 120 V | Stationary sweep, report Fig. 6 |
 | Design target | ≥ 2° mechanical tilt: met with 20 % margin at 160 V | Report |
 
 Damping check: a constant decay ratio r = 0.73 per cycle gives δ = ln(1/r) ≈ 0.315 and
@@ -59,8 +59,8 @@ a parallel-plate gap.
 
 `model/micromirror_avc_v2.mph` (COMSOL 6.4):
 
-- **Physics:** Solid Mechanics, Electrostatics and Electromechanical Forces (coupled
-  electromechanics with a deforming mesh).
+- **Physics:** Solid Mechanics, Electrostatics and the Electromechanical Forces
+  coupling.
 - **Material:** single-crystal silicon with the anisotropic (100) stiffness matrix.
 - **Studies:** eigenfrequency, stationary voltage sweep and time-dependent step
   response.
@@ -128,10 +128,21 @@ the model, but they change how I would describe and build the device.
    from the flow.
 4. **Rotor mass.** The reported rotor mass (1.49 × 10⁻¹¹ kg) is far below a hand
    estimate for the silicon disk alone (π · (350 µm)² · 20 µm · 2329 kg/m³ ≈ 1.8 × 10⁻⁸ kg),
-   which points to a unit-scaling error in the extraction; the value will be
-   re-extracted from the model.
+   so the extraction (unit or domain selection) is wrong; the value will be
+   re-extracted from the model. The torsional stiffness (2.51 × 10⁻⁶ N·m/rad per
+   flexure) and the 9.0 kHz scan mode imply a rotor moment of inertia of about
+   1.6 × 10⁻¹⁵ kg·m², which is plausible for the mirror plus shuttles and combs.
 5. **Angles.** The plotted tilt is the mechanical angle; the optical scan angle of the
    reflected beam is twice that.
+6. **Backside hard-mask budget.** The flow uses about 1 µm of oxide as the hard mask
+   for the 300 µm backside etch and quotes a selectivity above 100:1. At 100:1, 1 µm
+   of oxide only lasts for about 100 µm of silicon, so the etch needs either a
+   selectivity well above 300:1 or a thicker mask (several µm of oxide, or oxide plus
+   thick resist).
+7. **Release window.** Vapor HF must undercut more than 8.5 µm to free the 17 µm wide
+   flexures if they sit on the buried oxide, while the 20 µm × 20 µm anchors would
+   fail at a 10 µm undercut. That margin is too small; larger anchors, release holes,
+   or flexures placed over the backside cavity would widen it.
 
 ---
 

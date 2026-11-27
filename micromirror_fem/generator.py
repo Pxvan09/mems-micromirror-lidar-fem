@@ -82,7 +82,7 @@ def generate_static_sweep(specs: Specs, *, seed: int = 7,
     V_pi = pull_in_voltage(K, theta_max)
     n = n_points or st["n_points"]
     # sweep only up to 96% of the true pull-in voltage -- the YAML's generic
-    # 0-240 V range is written for the comparison with the AVC comb-drive design
+    # 0-240 V range is written for the comparison with the AVC comb-drive
     # design (which has no transverse pull-in); T1's parallel-plate design
     # is pull-in limited well below that.
     V = np.linspace(0.0, 0.96 * V_pi, n)
